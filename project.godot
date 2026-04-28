@@ -1,0 +1,28 @@
+; Engine configuration file.
+; It's best edited using the editor UI and not directly,
+; since the parameters that go here are very sensitive and may be reset to
+; default values if something goes wrong.
+
+config_version=5
+
+[application]
+
+config/name="Resource Management Game"
+config/version="0.1.0"
+run/main_scene="res://scenes/main.tscn"
+
+[autoload]
+
+ResourceManager="*res://scripts/autoload/ResourceManager.gd"
+GameManager="*res://scripts/autoload/GameManager.gd"
+EventManager="*res://scripts/autoload/EventManager.gd"
+
+[display]
+
+window/size/viewport_width=1280
+window/size/viewport_height=720
+window/size/resizable=true
+
+[rendering]
+
+textures/canvas_textures/default_canvas_item_texture_filter=0

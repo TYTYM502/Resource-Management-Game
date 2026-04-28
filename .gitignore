@@ -1,0 +1,25 @@
+# Godot project ignored files
+.godot/
+*.import
+export/
+.mono/
+data_*/
+
+# IDE files
+.vscode/
+.idea/
+*.swp
+*.swo
+
+# OS files
+.DS_Store
+Thumbs.db
+
+# Python cache
+__pycache__/
+*.pyc
+
+# Save files
+*.tres
+*.tres~
+*.tscn~
