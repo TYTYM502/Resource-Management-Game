@@ -41,8 +41,12 @@ func _on_game_tick() -> void:
 
 ## Consume food and water each tick
 func _consume_resources() -> void:
-	var food_needed = int(total_population * food_consumption_per_capita)
-	var water_needed = int(total_population * water_consumption_per_capita)
+	# Get event multipliers
+	var food_multiplier = EventSystem.get_consumption_multiplier("Food")
+	var water_multiplier = EventSystem.get_consumption_multiplier("Water")
+	
+	var food_needed = int(total_population * food_consumption_per_capita * food_multiplier)
+	var water_needed = int(total_population * water_consumption_per_capita * water_multiplier)
 	
 	ResourceManager.remove_resource("Food", food_needed)
 	ResourceManager.remove_resource("Water", water_needed)
@@ -121,6 +125,11 @@ func unassign_workers_from_building(building: Node, count: int) -> int:
 		return count
 	
 	return 0
+
+## Add idle workers (from demolition, etc.)
+func add_idle_workers(count: int) -> void:
+	idle_workers += count
+	_update_population_signal()
 
 ## Get population stats
 func get_population_stats() -> Dictionary:

@@ -100,6 +100,10 @@ func get_efficiency() -> float:
 		var staff_ratio = float(assigned_workers) / float(max_workers)
 		eff *= staff_ratio
 	
+	# Active events can either boost or disrupt specific buildings.
+	var event_modifier = EventSystem.get_production_modifier(self, building_type, building_name)
+	eff = max(0.0, eff + event_modifier)
+	
 	return eff
 
 ## Update efficiency (called when modifiers change)

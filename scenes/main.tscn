@@ -1,7 +1,10 @@
-[gd_scene load_steps=3 format=3 uid="uid://djbqmvhb36doxva1"]
+[gd_scene load_steps=6 format=3 uid="uid://djbqmvhb36doxva1"]
 
 [ext_resource type="Script" path="res://scenes/main.gd" id="1_2bo7a"]
 [ext_resource type="Script" path="res://scripts/ui/TopBar.gd" id="2_2bo7a"]
+[ext_resource type="Script" path="res://scripts/ui/TechPanel.gd" id="3_2bo7a"]
+[ext_resource type="Script" path="res://scripts/ui/EventPanel.gd" id="4_2bo7a"]
+[ext_resource type="Script" path="res://scripts/ui/BuildingPanel.gd" id="5_2bo7a"]
 
 [node name="Main" type="Node2D"]
 script = ExtResource("1_2bo7a")
@@ -96,3 +99,30 @@ text = "Population:"
 [node name="BuildingsList" type="Label" parent="GameContainer/DebugPanel/VBoxContainer"]
 layout_mode = 2
 text = "Buildings:"
+
+[node name="BuildingPanel" type="PanelContainer" parent="GameContainer"]
+layout_mode = 1
+anchors_left = 0.0
+anchors_top = 0.5
+anchors_right = 0.2
+anchors_bottom = 1.0
+offset_top = 100.0
+script = ExtResource("5_2bo7a")
+
+[node name="TechPanel" type="PanelContainer" parent="GameContainer"]
+layout_mode = 1
+anchors_left = 0.8
+anchors_top = 0.0
+anchors_right = 1.0
+anchors_bottom = 0.5
+offset_top = 100.0
+script = ExtResource("3_2bo7a")
+
+[node name="EventPanel" type="PanelContainer" parent="GameContainer"]
+layout_mode = 1
+anchors_left = 0.8
+anchors_top = 0.5
+anchors_right = 1.0
+anchors_bottom = 1.0
+script = ExtResource("4_2bo7a")
+

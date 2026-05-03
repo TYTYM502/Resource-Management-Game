@@ -11,6 +11,7 @@ const BUILDING_CLASSES: Dictionary = {
 	"Farm": "res://scripts/core/buildings/Farm.gd",
 	"Sawmill": "res://scripts/core/buildings/Sawmill.gd",
 	"Warehouse": "res://scripts/core/buildings/Warehouse.gd",
+	"Library": "res://scripts/core/buildings/Library.gd",
 }
 
 ## Create a building instance by name
@@ -35,6 +36,10 @@ static func create_building(building_name: String) -> Building:
 static func get_all_buildings() -> Array:
 	return BUILDING_CLASSES.keys()
 
+## Check if a building is unlocked
+static func is_building_unlocked(building_name: String) -> bool:
+	return TechTreeManager.is_building_unlocked(building_name)
+
 ## Get building cost (without creating instance)
 static func get_building_cost(building_name: String) -> Dictionary:
 	# Quick lookup - you can expand this with a data file later
@@ -51,5 +56,7 @@ static func get_building_cost(building_name: String) -> Dictionary:
 			return {"Wood": 50, "Stone": 30, "Planks": 5}
 		"Warehouse":
 			return {"Wood": 40, "Stone": 40, "Planks": 10}
+		"Library":
+			return {"Wood": 35, "Stone": 25, "Planks": 10}
 	
 	return {}

@@ -13,11 +13,16 @@ func _ready() -> void:
 	
 	# Update on resource changes
 	ResourceManager.resource_changed.connect(_on_resource_changed)
+	ResourceManager.resource_capacity_changed.connect(_on_resource_capacity_changed)
 	
 	# Initial update
 	_update_display()
 
 func _on_resource_changed(changed_resource: String, new_amount: int) -> void:
+	if changed_resource == resource_name:
+		_update_display()
+
+func _on_resource_capacity_changed(changed_resource: String, new_max: int) -> void:
 	if changed_resource == resource_name:
 		_update_display()
 

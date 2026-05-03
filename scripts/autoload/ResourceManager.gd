@@ -4,9 +4,17 @@ extends Node
 signal resource_changed(resource_name: String, new_amount: int)
 signal resource_depleted(resource_name: String)
 signal storage_full(resource_name: String)
+signal resource_low(resource_name: String, amount: int, max_amount: int)
+signal resource_capacity_changed(resource_name: String, new_max: int)
 
 ## Storage structure: { "resource_name": { "amount": int, "max": int } }
 var _resources: Dictionary = {}
+var _low_resource_state: Dictionary = {}
+
+## Per-tick passive decay for spoilable resources.
+var _resource_decay_per_tick: Dictionary = {
+	"Food": 1,
+}
 
 ## Resource definitions with initial amounts and storage caps
 var _resource_definitions: Dictionary = {
@@ -45,6 +53,7 @@ var _resource_definitions: Dictionary = {
 
 func _ready() -> void:
 	_initialize_resources()
+	GameManager.tick.connect(_on_game_tick)
 
 func _initialize_resources() -> void:
 	"""Initialize all resources with their starting values."""
@@ -54,6 +63,19 @@ func _initialize_resources() -> void:
 			"amount": def["initial"],
 			"max": def["max"]
 		}
+		_low_resource_state[resource_name] = false
+
+func _on_game_tick() -> void:
+	_apply_resource_decay()
+
+func _apply_resource_decay() -> void:
+	for resource_name: String in _resource_decay_per_tick:
+		var decay_amount: int = _resource_decay_per_tick[resource_name]
+		if decay_amount <= 0:
+			continue
+		
+		if get_resource(resource_name) > 0:
+			remove_resource(resource_name, decay_amount)
 
 ## Get current amount of a resource
 func get_resource(resource_name: String) -> int:
@@ -87,6 +109,9 @@ func set_resource_max(resource_name: String, new_max: int) -> void:
 	# Clamp current amount if it exceeds new max
 	if _resources[resource_name]["amount"] > new_max:
 		_resources[resource_name]["amount"] = new_max
+	
+	resource_capacity_changed.emit(resource_name, _resources[resource_name]["max"])
+	_check_low_resource(resource_name)
 
 ## Add resource (respects storage cap)
 func add_resource(resource_name: String, amount: int) -> bool:
@@ -107,6 +132,8 @@ func add_resource(resource_name: String, amount: int) -> bool:
 	if new_amount == data["max"]:
 		storage_full.emit(resource_name)
 	
+	_check_low_resource(resource_name)
+	
 	return added == amount  # Returns true if full amount was added
 
 ## Remove resource (cannot go below 0)
@@ -126,6 +153,8 @@ func remove_resource(resource_name: String, amount: int) -> bool:
 	
 	if data["amount"] == 0:
 		resource_depleted.emit(resource_name)
+	
+	_check_low_resource(resource_name)
 	
 	return actual_removed == amount  # Returns true if full amount was removed
 
@@ -163,10 +192,25 @@ func set_resource(resource_name: String, amount: int) -> void:
 	
 	_resources[resource_name]["amount"] = clamp(amount, 0, _resources[resource_name]["max"])
 	resource_changed.emit(resource_name, _resources[resource_name]["amount"])
+	_check_low_resource(resource_name)
 
 ## Get all resource names
 func get_all_resource_names() -> Array:
 	return _resources.keys()
+
+func _check_low_resource(resource_name: String) -> void:
+	if not _resources.has(resource_name):
+		return
+	
+	var amount: int = _resources[resource_name]["amount"]
+	var max_amount: int = _resources[resource_name]["max"]
+	var is_low := amount <= max(5, int(max_amount * 0.10))
+	
+	if is_low and not _low_resource_state.get(resource_name, false):
+		_low_resource_state[resource_name] = true
+		resource_low.emit(resource_name, amount, max_amount)
+	elif not is_low:
+		_low_resource_state[resource_name] = false
 
 ## Debug: Print all resources
 func print_resources() -> void:

@@ -6,6 +6,7 @@ extends Node2D
 @onready var tile_display = $GameContainer/GameWorld/TileDisplay
 @onready var building_container = $GameContainer/GameWorld/BuildingContainer
 @onready var debug_panel = $GameContainer/DebugPanel
+@onready var building_panel = $GameContainer/BuildingPanel
 
 @onready var time_label = $GameContainer/TopBar/MarginContainer/HBoxContainer/TimeLabel
 @onready var population_label = $GameContainer/TopBar/MarginContainer/HBoxContainer/PopulationLabel
@@ -48,6 +49,9 @@ func _ready() -> void:
 	
 	# Initialize visualizer
 	_visualizer = BuildingVisualizer.new()
+	
+	# Initialize building panel
+	building_panel.on_building_clicked = func(b): pass  # Placeholder for now
 	add_child(_visualizer)
 	_visualizer.initialize(tile_display, building_container, game_world)
 	
@@ -70,9 +74,16 @@ func _input(event: InputEvent) -> void:
 	
 	# Handle building placement clicks
 	if event is InputEventMouseButton and event.pressed:
-		if event.button_index == MOUSE_BUTTON_LEFT and _selected_building_type != "":
-			_try_place_building(get_global_mouse_position())
-			get_tree().root.set_input_as_handled()
+		if event.button_index == MOUSE_BUTTON_LEFT:
+			if _selected_building_type != "":
+				_try_place_building(get_global_mouse_position())
+				get_tree().root.set_input_as_handled()
+			else:
+				# Check if clicking on a building
+				var building = _get_building_at_position(get_global_mouse_position())
+				if building != null:
+					building_panel.on_building_clicked(building)
+					get_tree().root.set_input_as_handled()
 
 func _process(_delta: float) -> void:
 	# Update building placement preview
@@ -82,7 +93,7 @@ func _process(_delta: float) -> void:
 ## Create resource display labels in top bar
 func _create_resource_labels() -> void:
 	# Show key resources in the top bar (not all 24)
-	var display_resources = ["Food", "Wood", "Stone", "Water", "Planks"]
+	var display_resources = ["Food", "Wood", "Stone", "Water", "Planks", "Research_Points"]
 	
 	for resource_name in display_resources:
 		var label_component = ResourceLabel.new()
@@ -185,6 +196,21 @@ func _update_debug_panel() -> void:
 	# Update buildings list
 	var buildings_text = "Buildings: %d\n" % GridManager.get_all_buildings().size()
 	debug_panel.get_node("VBoxContainer/BuildingsList").text = buildings_text
+	
+	# Update active events
+	var events = EventSystem.get_active_events()
+	var events_text = "Events: %d\n" % events.size()
+	for event_name in events:
+		var event_info = EventSystem.get_event_info(event_name)
+		events_text += "%s (%d/%d)\n" % [event_name, GameManager.get_tick_count() - event_info["started_at"], event_info["duration"]]
+	
+	# Try to update events label (create if needed)
+	if not debug_panel.get_node("VBoxContainer").has_node("EventsList"):
+		var events_label = Label.new()
+		events_label.name = "EventsList"
+		debug_panel.get_node("VBoxContainer").add_child(events_label)
+	
+	debug_panel.get_node("VBoxContainer/EventsList").text = events_text
 
 ## Update building visuals (construction progress, etc.)
 func _update_building_visuals() -> void:
@@ -238,6 +264,11 @@ func _try_place_building(global_pos: Vector2) -> void:
 	# Convert to grid position
 	var grid_pos = GridManager.world_to_grid(global_pos - game_world.global_position)
 	
+	# Check if building is unlocked
+	if not BuildingFactory.is_building_unlocked(_selected_building_type):
+		print("[Main] %s is locked (requires tech research)" % _selected_building_type)
+		return
+	
 	# Validate position
 	if not GridManager.can_place_building(grid_pos):
 		print("[Main] Cannot place building at %s (occupied or invalid)" % grid_pos)
@@ -272,3 +303,16 @@ func _try_place_building(global_pos: Vector2) -> void:
 	_all_buildings.append(building)
 	
 	print("[Main] %s built at %s (cost: %s)" % [_selected_building_type, grid_pos, cost])
+
+## Get building at world position (for click detection)
+func _get_building_at_position(global_pos: Vector2) -> Node:
+	# Skip if click was in UI areas (right panels)
+	if global_pos.x > get_viewport_rect().size.x * 0.8:
+		return null
+	
+	# Convert world position to grid position
+	var grid_pos = GridManager.world_to_grid(global_pos - game_world.global_position)
+	
+	# Get building at that grid position
+	var building = GridManager.get_building(grid_pos)
+	return building

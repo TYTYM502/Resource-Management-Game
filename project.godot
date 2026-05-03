@@ -16,6 +16,10 @@ run/main_scene="res://scenes/main.tscn"
 ResourceManager="*res://scripts/autoload/ResourceManager.gd"
 GameManager="*res://scripts/autoload/GameManager.gd"
 EventManager="*res://scripts/autoload/EventManager.gd"
+TechTreeManager="*res://scripts/autoload/TechTreeManager.gd"
+EventSystem="*res://scripts/autoload/EventSystem.gd"
+PopulationManager="*res://scripts/core/PopulationManager.gd"
+GridManager="*res://scripts/core/GridManager.gd"
 
 [display]
 
