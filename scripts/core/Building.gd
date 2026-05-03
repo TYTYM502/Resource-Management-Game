@@ -21,6 +21,8 @@ var is_constructed: bool = false
 var max_workers: int = 1
 var assigned_workers: int = 0
 var idle_workers: int = 0
+var automation_priority: int = 0
+var automation_mode: String = "NORMAL"
 
 ## Efficiency system (0.0 to 1.0+)
 var base_efficiency: float = 1.0
@@ -148,3 +150,82 @@ func upgrade(upgrade_name: String) -> bool:
 ## Utility: check if can afford build cost
 static func can_afford_cost(cost: Dictionary) -> bool:
 	return ResourceManager.has_resources(cost)
+
+func change_automation_priority(delta: int) -> void:
+	automation_priority = clamp(automation_priority + delta, -3, 3)
+
+func get_automation_priority() -> int:
+	return automation_priority
+
+func cycle_automation_mode() -> void:
+	if automation_mode == "NORMAL":
+		automation_mode = "THROTTLE"
+	else:
+		automation_mode = "NORMAL"
+
+func get_automation_mode() -> String:
+	return automation_mode
+
+func should_throttle_outputs(resource_names: Array) -> bool:
+	if not PopulationManager.is_automation_enabled():
+		return false
+	if automation_mode != "THROTTLE":
+		return false
+	
+	for resource_name_variant in resource_names:
+		var resource_name = String(resource_name_variant)
+		var current_amount = ResourceManager.get_resource(resource_name)
+		var max_amount = ResourceManager.get_resource_max(resource_name)
+		if max_amount <= 0:
+			continue
+		if float(current_amount) / float(max_amount) < 0.80:
+			return false
+	
+	return not resource_names.is_empty()
+
+func get_save_data() -> Dictionary:
+	var script_path: String = ""
+	if get_script() != null:
+		script_path = get_script().resource_path
+	var type_name = script_path.get_file().get_basename() if script_path != "" else name
+	var save_data = {
+		"type": type_name,
+		"grid_x": position_on_grid.x,
+		"grid_y": position_on_grid.y,
+		"construction_progress": _construction_progress,
+		"is_constructed": is_constructed,
+		"assigned_workers": assigned_workers,
+		"efficiency_multiplier": efficiency_multiplier,
+		"automation_priority": automation_priority,
+		"automation_mode": automation_mode,
+	}
+	var extra_state = get_additional_save_data()
+	if not extra_state.is_empty():
+		save_data["extra_state"] = extra_state
+	return save_data
+
+func apply_save_data(data: Dictionary) -> void:
+	position_on_grid = Vector2i(int(data.get("grid_x", 0)), int(data.get("grid_y", 0)))
+	_construction_progress = int(data.get("construction_progress", 0))
+	is_constructed = bool(data.get("is_constructed", false))
+	assigned_workers = int(data.get("assigned_workers", 0))
+	efficiency_multiplier = float(data.get("efficiency_multiplier", 1.0))
+	automation_priority = clamp(int(data.get("automation_priority", 0)), -3, 3)
+	automation_mode = String(data.get("automation_mode", "NORMAL"))
+	if is_constructed:
+		_construction_progress = max(_construction_progress, build_time)
+	apply_additional_save_data(data.get("extra_state", {}))
+	update_efficiency()
+	_on_loaded_state()
+
+func _on_loaded_state() -> void:
+	pass
+
+func get_additional_save_data() -> Dictionary:
+	return {}
+
+func apply_additional_save_data(_data: Dictionary) -> void:
+	pass
+
+func on_removed_from_world() -> void:
+	pass

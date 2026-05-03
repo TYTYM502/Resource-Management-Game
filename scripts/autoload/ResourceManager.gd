@@ -14,6 +14,7 @@ var _low_resource_state: Dictionary = {}
 ## Per-tick passive decay for spoilable resources.
 var _resource_decay_per_tick: Dictionary = {
 	"Food": 1,
+	"Power": 3,
 }
 
 ## Resource definitions with initial amounts and storage caps
@@ -57,6 +58,8 @@ func _ready() -> void:
 
 func _initialize_resources() -> void:
 	"""Initialize all resources with their starting values."""
+	_resources.clear()
+	_low_resource_state.clear()
 	for resource_name: String in _resource_definitions:
 		var def = _resource_definitions[resource_name]
 		_resources[resource_name] = {
@@ -129,7 +132,7 @@ func add_resource(resource_name: String, amount: int) -> bool:
 	
 	resource_changed.emit(resource_name, new_amount)
 	
-	if new_amount == data["max"]:
+	if new_amount == data["max"] and not GameManager.is_restoring_save():
 		storage_full.emit(resource_name)
 	
 	_check_low_resource(resource_name)
@@ -198,6 +201,18 @@ func set_resource(resource_name: String, amount: int) -> void:
 func get_all_resource_names() -> Array:
 	return _resources.keys()
 
+func get_save_state() -> Dictionary:
+	var amounts := {}
+	for resource_name: String in _resources:
+		amounts[resource_name] = _resources[resource_name]["amount"]
+	return amounts
+
+func apply_save_state(saved_amounts: Dictionary) -> void:
+	_initialize_resources()
+	for resource_name: String in saved_amounts:
+		if _resources.has(resource_name):
+			set_resource(resource_name, int(saved_amounts[resource_name]))
+
 func _check_low_resource(resource_name: String) -> void:
 	if not _resources.has(resource_name):
 		return
@@ -205,6 +220,9 @@ func _check_low_resource(resource_name: String) -> void:
 	var amount: int = _resources[resource_name]["amount"]
 	var max_amount: int = _resources[resource_name]["max"]
 	var is_low := amount <= max(5, int(max_amount * 0.10))
+	if GameManager.is_restoring_save():
+		_low_resource_state[resource_name] = is_low
+		return
 	
 	if is_low and not _low_resource_state.get(resource_name, false):
 		_low_resource_state[resource_name] = true

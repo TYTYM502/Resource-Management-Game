@@ -8,9 +8,14 @@ var _building_type_label: Label
 var _position_label: Label
 var _worker_label: Label
 var _efficiency_label: Label
+var _automation_label: Label
+var _automation_mode_label: Label
 var _stats_label: Label
 var _add_worker_btn: Button
 var _remove_worker_btn: Button
+var _automation_down_btn: Button
+var _automation_up_btn: Button
+var _automation_mode_btn: Button
 var _demolish_btn: Button
 
 func _ready() -> void:
@@ -68,6 +73,33 @@ func _ready() -> void:
 	# Separator
 	var sep2 = HSeparator.new()
 	_vbox.add_child(sep2)
+
+	# Automation priority
+	_automation_label = Label.new()
+	_automation_label.text = ""
+	_vbox.add_child(_automation_label)
+
+	var automation_hbox = HBoxContainer.new()
+	_vbox.add_child(automation_hbox)
+
+	_automation_down_btn = Button.new()
+	_automation_down_btn.text = "- Priority"
+	_automation_down_btn.pressed.connect(_on_lower_priority)
+	automation_hbox.add_child(_automation_down_btn)
+
+	_automation_up_btn = Button.new()
+	_automation_up_btn.text = "+ Priority"
+	_automation_up_btn.pressed.connect(_on_raise_priority)
+	automation_hbox.add_child(_automation_up_btn)
+
+	_automation_mode_label = Label.new()
+	_automation_mode_label.text = ""
+	_vbox.add_child(_automation_mode_label)
+
+	_automation_mode_btn = Button.new()
+	_automation_mode_btn.text = "Toggle Mode"
+	_automation_mode_btn.pressed.connect(_on_toggle_automation_mode)
+	_vbox.add_child(_automation_mode_btn)
 	
 	# Efficiency
 	_efficiency_label = Label.new()
@@ -97,8 +129,15 @@ func _ready() -> void:
 	
 	# Initially empty state
 	_clear_selection()
+	GameManager.tick.connect(_on_game_tick)
 	
 	print("[BuildingPanel] Ready")
+
+func _on_game_tick() -> void:
+	if _selected_building != null and is_instance_valid(_selected_building):
+		_update_display()
+	elif _selected_building != null:
+		_clear_selection()
 
 ## Set the selected building
 func set_selected_building(building: Node) -> void:
@@ -113,14 +152,19 @@ func _clear_selection() -> void:
 	_position_label.text = ""
 	_worker_label.text = ""
 	_efficiency_label.text = ""
+	_automation_label.text = ""
+	_automation_mode_label.text = ""
 	_stats_label.text = ""
 	_add_worker_btn.disabled = true
 	_remove_worker_btn.disabled = true
+	_automation_down_btn.disabled = true
+	_automation_up_btn.disabled = true
+	_automation_mode_btn.disabled = true
 	_demolish_btn.disabled = true
 
 ## Update display with current building info
 func _update_display() -> void:
-	if _selected_building == null:
+	if _selected_building == null or not is_instance_valid(_selected_building):
 		_clear_selection()
 		return
 	
@@ -140,6 +184,14 @@ func _update_display() -> void:
 	# Efficiency
 	var eff = _selected_building.get_efficiency()
 	_efficiency_label.text = "Efficiency: %.1f%%" % (eff * 100.0)
+	
+	var automation_text = "Automation: "
+	if PopulationManager.is_automation_enabled() and max_w > 0:
+		automation_text += "Priority %d" % _selected_building.get_automation_priority()
+	else:
+		automation_text += "Offline"
+	_automation_label.text = automation_text
+	_automation_mode_label.text = "Automation Mode: %s" % _selected_building.get_automation_mode()
 	
 	# Stats (production/consumption/storage)
 	var stats_text = ""
@@ -161,12 +213,29 @@ func _update_display() -> void:
 		if progress < 1.0:
 			stats_text += "Building: %.0f%%\n" % (progress * 100.0)
 	
+	if _selected_building.energy_required > 0:
+		stats_text += "Power Use: %d/tick\n" % _selected_building.energy_required
+	
+	if _selected_building.has_method("get_detail_lines"):
+		var detail_lines: Array = _selected_building.get_detail_lines()
+		for line in detail_lines:
+			stats_text += "%s\n" % line
+	
+	if _selected_building.building_name == "Central Engine":
+		var engine_progress = GameManager.get_central_engine_progress()
+		stats_text += "Victory Progress: %d/%d\n" % [engine_progress["current"], engine_progress["required"]]
+	
 	_stats_label.text = stats_text
 	
 	# Enable buttons
-	_add_worker_btn.disabled = (assigned >= max_w)
-	_remove_worker_btn.disabled = (assigned <= 0)
-	_demolish_btn.disabled = false
+	var run_is_active = GameManager.current_state == GameManager.GameState.RUNNING or GameManager.current_state == GameManager.GameState.PAUSED
+	_add_worker_btn.disabled = (assigned >= max_w) or (not run_is_active)
+	_remove_worker_btn.disabled = (assigned <= 0) or (not run_is_active)
+	var can_adjust_automation = run_is_active and PopulationManager.is_automation_enabled() and max_w > 0
+	_automation_down_btn.disabled = (not can_adjust_automation) or (_selected_building.get_automation_priority() <= -3)
+	_automation_up_btn.disabled = (not can_adjust_automation) or (_selected_building.get_automation_priority() >= 3)
+	_automation_mode_btn.disabled = not can_adjust_automation
+	_demolish_btn.disabled = not run_is_active
 
 ## Add worker button pressed
 func _on_add_worker() -> void:
@@ -181,30 +250,38 @@ func _on_remove_worker() -> void:
 	if _selected_building == null:
 		return
 	
-	if _selected_building.unassign_workers(1):
-		PopulationManager.add_idle_workers(1)
+	if PopulationManager.unassign_workers_from_building(_selected_building, 1) > 0:
 		_update_display()
+
+func _on_lower_priority() -> void:
+	if _selected_building == null:
+		return
+	_selected_building.change_automation_priority(-1)
+	_update_display()
+
+func _on_raise_priority() -> void:
+	if _selected_building == null:
+		return
+	_selected_building.change_automation_priority(1)
+	_update_display()
+
+func _on_toggle_automation_mode() -> void:
+	if _selected_building == null:
+		return
+	_selected_building.cycle_automation_mode()
+	_update_display()
 
 ## Demolish building
 func _on_demolish() -> void:
 	if _selected_building == null:
 		return
 	
-	# Return workers to idle pool
-	PopulationManager.add_idle_workers(_selected_building.assigned_workers)
-	
-	# Remove from grid
-	GridManager.remove_building(_selected_building.position_on_grid)
-	
-	# Clear visual
-	var building_container = get_tree().root.get_child(0).get_node("GameContainer/GameWorld/BuildingContainer")
-	for child in building_container.get_children():
-		if child.has_meta("grid_pos") and child.get_meta("grid_pos") == _selected_building.position_on_grid:
-			child.queue_free()
-			break
-	
-	# Delete building node
-	_selected_building.queue_free()
+	PopulationManager.release_all_workers_from_building(_selected_building)
+	var main = get_tree().root.get_child(0)
+	if main.has_method("remove_building_instance"):
+		main.remove_building_instance(_selected_building)
+	else:
+		_selected_building.queue_free()
 	_clear_selection()
 
 ## Called by main.gd when click lands on a building

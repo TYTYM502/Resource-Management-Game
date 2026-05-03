@@ -31,6 +31,8 @@ func _on_tick() -> void:
 func _produce_wood() -> void:
 	if assigned_workers == 0:
 		return
+	if should_throttle_outputs(["Wood"]):
+		return
 	
 	# Get forest bonus from tile
 	var tile_bonus = GridManager.get_tile_bonus(position_on_grid)

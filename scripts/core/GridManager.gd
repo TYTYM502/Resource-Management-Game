@@ -117,6 +117,31 @@ func world_to_grid(world_pos: Vector2) -> Vector2i:
 func get_map_dimensions() -> Vector2i:
 	return Vector2i(MAP_WIDTH, MAP_HEIGHT)
 
+func reset_for_load() -> void:
+	_buildings.clear()
+
+func get_save_state() -> Dictionary:
+	var serialized_tiles := {}
+	for pos: Vector2i in _tile_types:
+		serialized_tiles["%d,%d" % [pos.x, pos.y]] = int(_tile_types[pos])
+	return {
+		"tiles": serialized_tiles,
+	}
+
+func apply_save_state(state: Dictionary) -> void:
+	_tile_types.clear()
+	_buildings.clear()
+	var saved_tiles: Dictionary = state.get("tiles", {})
+	if saved_tiles.is_empty():
+		_generate_map()
+		return
+	for key: String in saved_tiles:
+		var parts = key.split(",")
+		if parts.size() != 2:
+			continue
+		var pos = Vector2i(int(parts[0]), int(parts[1]))
+		_tile_types[pos] = int(saved_tiles[key])
+
 ## Debug: print grid state
 func print_grid_state() -> void:
 	print("\n=== GRID STATE ===")

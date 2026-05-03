@@ -2,7 +2,7 @@ extends "res://scripts/core/Building.gd"
 ## Library: Generates research points passively.
 ## Produces research points based on workers and efficiency.
 
-@export var base_production_rate: float = 2.0  # Research points per worker per tick
+@export var base_production_rate: float = 3.0  # Research points per worker per tick
 
 func _ready() -> void:
 	building_name = "Library"
@@ -10,11 +10,11 @@ func _ready() -> void:
 	
 	# Library costs
 	set_build_cost({
-		"Wood": 35,
-		"Stone": 25,
-		"Planks": 10,
+		"Wood": 28,
+		"Stone": 18,
+		"Planks": 8,
 	})
-	build_time = 6
+	build_time = 5
 	max_workers = 2
 	base_efficiency = 1.0
 	
@@ -31,6 +31,8 @@ func _on_tick() -> void:
 ## Produce research points based on workers
 func _produce_research() -> void:
 	if assigned_workers == 0:
+		return
+	if should_throttle_outputs(["Research_Points"]):
 		return
 	
 	# Calculate production: workers * base rate * efficiency

@@ -12,6 +12,9 @@ const BUILDING_CLASSES: Dictionary = {
 	"Sawmill": "res://scripts/core/buildings/Sawmill.gd",
 	"Warehouse": "res://scripts/core/buildings/Warehouse.gd",
 	"Library": "res://scripts/core/buildings/Library.gd",
+	"CoalPlant": "res://scripts/core/buildings/CoalPlant.gd",
+	"SteamGenerator": "res://scripts/core/buildings/SteamGenerator.gd",
+	"CentralEngine": "res://scripts/core/buildings/CentralEngine.gd",
 }
 
 ## Create a building instance by name
@@ -45,18 +48,24 @@ static func get_building_cost(building_name: String) -> Dictionary:
 	# Quick lookup - you can expand this with a data file later
 	match building_name:
 		"House":
-			return {"Wood": 30, "Stone": 20, "Planks": 5}
+			return {"Wood": 24, "Stone": 16, "Planks": 4}
 		"ForestCamp":
 			return {"Wood": 20, "Stone": 10}
 		"Quarry":
-			return {"Wood": 25, "Stone": 15}
+			return {"Wood": 22, "Stone": 12}
 		"Farm":
 			return {"Wood": 15, "Stone": 10, "Planks": 2}
 		"Sawmill":
-			return {"Wood": 50, "Stone": 30, "Planks": 5}
+			return {"Wood": 35, "Stone": 20, "Planks": 4}
 		"Warehouse":
-			return {"Wood": 40, "Stone": 40, "Planks": 10}
+			return {"Wood": 30, "Stone": 30, "Planks": 8}
 		"Library":
-			return {"Wood": 35, "Stone": 25, "Planks": 10}
+			return {"Wood": 28, "Stone": 18, "Planks": 8}
+		"CoalPlant":
+			return {"Stone": 60, "Planks": 16, "Wood": 16}
+		"SteamGenerator":
+			return {"Stone": 55, "Planks": 18, "Wood": 12}
+		"CentralEngine":
+			return {"Stone": 90, "Planks": 28, "Steam": 20, "Research_Points": 80}
 	
 	return {}

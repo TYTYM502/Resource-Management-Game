@@ -35,10 +35,27 @@ func _on_construction_complete() -> void:
 
 ## Apply storage bonus to all resource types
 func _apply_storage_bonus() -> void:
+	if has_meta("storage_applied"):
+		return
 	var all_resources = ResourceManager.get_all_resource_names()
 	for resource_name in all_resources:
 		var current_max = ResourceManager.get_resource_max(resource_name)
 		var new_max = current_max + storage_boost_per_resource
 		ResourceManager.set_resource_max(resource_name, new_max)
 	
+	set_meta("storage_applied", true)
 	print("[Warehouse] Storage increased +%d per resource" % storage_boost_per_resource)
+
+func _on_loaded_state() -> void:
+	if is_constructed:
+		_apply_storage_bonus()
+
+func on_removed_from_world() -> void:
+	if not has_meta("storage_applied"):
+		return
+	var all_resources = ResourceManager.get_all_resource_names()
+	for resource_name in all_resources:
+		var current_max = ResourceManager.get_resource_max(resource_name)
+		var new_max = max(0, current_max - storage_boost_per_resource)
+		ResourceManager.set_resource_max(resource_name, new_max)
+	remove_meta("storage_applied")

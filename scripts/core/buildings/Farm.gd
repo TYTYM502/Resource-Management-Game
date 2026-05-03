@@ -32,6 +32,8 @@ func _on_tick() -> void:
 func _produce_food() -> void:
 	if assigned_workers == 0:
 		return
+	if should_throttle_outputs(["Food"]):
+		return
 	
 	# Get fertility bonus from tile
 	var tile_bonus = GridManager.get_tile_bonus(position_on_grid)

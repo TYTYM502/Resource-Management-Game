@@ -326,3 +326,12 @@ func trigger_event(event_name: String) -> void:
 	print("[EventSystem] Event triggered: %s" % event_name)
 	event_triggered.emit(event_name, event_data)
 	event_notice.emit("%s started" % event_name, "info")
+
+func reset_for_load() -> void:
+	var active_names = _active_events.keys()
+	for event_name in active_names:
+		_clear_event_side_effects(event_name)
+	_active_events.clear()
+	_event_building_disruptions.clear()
+	_building_name_lookup.clear()
+	_last_event_tick = 0

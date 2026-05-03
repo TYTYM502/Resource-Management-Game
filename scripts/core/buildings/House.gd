@@ -26,3 +26,13 @@ func _on_tick() -> void:
 	if is_constructed and not has_meta("registered"):
 		PopulationManager.register_housing(self)
 		set_meta("registered", true)
+
+func _on_loaded_state() -> void:
+	if is_constructed:
+		PopulationManager.register_housing(self)
+		set_meta("registered", true)
+
+func on_removed_from_world() -> void:
+	if has_meta("registered"):
+		PopulationManager.unregister_housing(self)
+		remove_meta("registered")

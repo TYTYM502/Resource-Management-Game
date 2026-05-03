@@ -125,7 +125,7 @@ func _get_building_color(building_type: String) -> Color:
 
 ## Clear all visuals (for reset/new game)
 func clear_all() -> void:
-	_clear_preview()
+	clear_preview()
 	for visual in _building_visuals.values():
 		visual.queue_free()
 	_building_visuals.clear()

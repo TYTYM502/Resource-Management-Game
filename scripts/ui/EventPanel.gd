@@ -49,6 +49,8 @@ func _ready() -> void:
 	EventSystem.event_notice.connect(_on_event_notice)
 	ResourceManager.resource_low.connect(_on_resource_low)
 	ResourceManager.storage_full.connect(_on_storage_full)
+	GameManager.game_over.connect(_on_game_over)
+	GameManager.game_won.connect(_on_game_won)
 	GameManager.tick.connect(_on_game_tick)
 	
 	print("[EventPanel] Ready")
@@ -91,6 +93,12 @@ func _on_resource_low(resource_name: String, amount: int, max_amount: int) -> vo
 func _on_storage_full(resource_name: String) -> void:
 	_set_alert_label("full_%s" % resource_name, "STORAGE FULL: %s" % resource_name, Color.GOLD)
 
+func _on_game_over(reason: String) -> void:
+	_set_alert_label("game_over", "DEFEAT: %s" % reason, Color.RED)
+
+func _on_game_won(reason: String) -> void:
+	_set_alert_label("game_won", "VICTORY: %s" % reason, Color.LIGHT_GREEN)
+
 func _refresh_active_event_labels() -> void:
 	for event_name: String in _event_labels:
 		_refresh_event_label(event_name)
@@ -116,3 +124,16 @@ func _set_alert_label(key: String, text: String, color: Color) -> void:
 	label.add_theme_color_override("font_color", color)
 	_alerts_box.add_child(label)
 	_alert_labels[key] = label
+
+func reset_display() -> void:
+	for event_name: String in _event_labels:
+		var event_label: Label = _event_labels[event_name]
+		if is_instance_valid(event_label):
+			event_label.queue_free()
+	_event_labels.clear()
+	
+	for alert_key: String in _alert_labels:
+		var alert_label: Label = _alert_labels[alert_key]
+		if is_instance_valid(alert_label):
+			alert_label.queue_free()
+	_alert_labels.clear()

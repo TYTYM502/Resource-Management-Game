@@ -29,23 +29,23 @@ var _tech_definitions: Dictionary = {
 	},
 	"StoneMining": {
 		"tier": 1,
-		"cost": {"Research_Points": 10},
-		"research_time": 5,
+		"cost": {"Research_Points": 8},
+		"research_time": 4,
 		"prerequisites": [],
 		"unlocks_buildings": ["Quarry"],
 		"description": "Quarry construction and stone mining",
 	},
 	"Agriculture": {
 		"tier": 1,
-		"cost": {"Research_Points": 15},
-		"research_time": 8,
+		"cost": {"Research_Points": 12},
+		"research_time": 6,
 		"prerequisites": [],
 		"unlocks_buildings": ["Farm"],
 		"description": "Farm construction and food production",
 	},
 	"Housing": {
 		"tier": 1,
-		"cost": {"Research_Points": 5},
+		"cost": {"Research_Points": 6},
 		"research_time": 3,
 		"prerequisites": [],
 		"unlocks_buildings": ["House"],
@@ -54,16 +54,16 @@ var _tech_definitions: Dictionary = {
 	# TIER 2: PROCESSING
 	"Sawmilling": {
 		"tier": 2,
-		"cost": {"Research_Points": 20},
-		"research_time": 10,
+		"cost": {"Research_Points": 18},
+		"research_time": 8,
 		"prerequisites": ["BasicGathering"],
 		"unlocks_buildings": ["Sawmill"],
 		"description": "Wood processing into planks",
 	},
 	"Storage": {
 		"tier": 2,
-		"cost": {"Research_Points": 25},
-		"research_time": 12,
+		"cost": {"Research_Points": 22},
+		"research_time": 10,
 		"prerequisites": ["BasicGathering", "StoneMining"],
 		"unlocks_buildings": ["Warehouse"],
 		"description": "Warehouse construction for expanded storage",
@@ -71,16 +71,16 @@ var _tech_definitions: Dictionary = {
 	# TIER 3: INDUSTRY
 	"Metallurgy": {
 		"tier": 3,
-		"cost": {"Research_Points": 50},
-		"research_time": 20,
+		"cost": {"Research_Points": 35},
+		"research_time": 16,
 		"prerequisites": ["Sawmilling", "Storage"],
 		"unlocks_buildings": ["Smelter"],
 		"description": "Metal smelting and iron processing",
 	},
 	"Masonry": {
 		"tier": 3,
-		"cost": {"Research_Points": 40},
-		"research_time": 15,
+		"cost": {"Research_Points": 30},
+		"research_time": 14,
 		"prerequisites": ["StoneMining", "Storage"],
 		"unlocks_buildings": ["Kiln"],
 		"description": "Brick and stone block production",
@@ -88,33 +88,33 @@ var _tech_definitions: Dictionary = {
 	# TIER 4: ENERGY
 	"CoalPower": {
 		"tier": 4,
-		"cost": {"Research_Points": 75},
-		"research_time": 30,
-		"prerequisites": ["Metallurgy"],
+		"cost": {"Research_Points": 55},
+		"research_time": 20,
+		"prerequisites": ["Sawmilling", "Storage"],
 		"unlocks_buildings": ["CoalPlant"],
 		"description": "Coal-powered energy generation",
 	},
 	"SteamEngine": {
 		"tier": 4,
-		"cost": {"Research_Points": 100},
-		"research_time": 40,
-		"prerequisites": ["CoalPower", "Metallurgy"],
+		"cost": {"Research_Points": 80},
+		"research_time": 28,
+		"prerequisites": ["CoalPower"],
 		"unlocks_buildings": ["SteamGenerator"],
 		"description": "Steam-powered automation",
 	},
 	# TIER 5: ENDGAME
 	"Automation": {
 		"tier": 5,
-		"cost": {"Research_Points": 150},
-		"research_time": 50,
-		"prerequisites": ["SteamEngine", "Masonry"],
+		"cost": {"Research_Points": 120},
+		"research_time": 40,
+		"prerequisites": ["SteamEngine", "Storage"],
 		"unlocks_buildings": [],
 		"description": "Advanced automation systems",
 	},
 	"CentralEngine": {
 		"tier": 5,
-		"cost": {"Research_Points": 200},
-		"research_time": 60,
+		"cost": {"Research_Points": 140},
+		"research_time": 45,
 		"prerequisites": ["Automation", "SteamEngine"],
 		"unlocks_buildings": ["CentralEngine"],
 		"description": "Final structure - achieve full automation",
@@ -266,6 +266,38 @@ func get_research_total_time(tech_name: String) -> int:
 
 func is_research_in_progress() -> bool:
 	return _current_research != ""
+
+func get_save_state() -> Dictionary:
+	return {
+		"researched_techs": _researched_techs.duplicate(),
+		"current_research": _current_research,
+		"current_research_progress": _current_research_progress,
+	}
+
+func apply_save_state(state: Dictionary) -> void:
+	_techs.clear()
+	_researched_techs.clear()
+	_available_techs.clear()
+	_current_research = ""
+	_current_research_progress = 0
+	_initialize_techs()
+	
+	for tech_name: String in state.get("researched_techs", []):
+		if not _techs.has(tech_name):
+			continue
+		if not _techs[tech_name]["is_researched"]:
+			_techs[tech_name]["is_researched"] = true
+			if tech_name not in _researched_techs:
+				_researched_techs.append(tech_name)
+	
+	_current_research = String(state.get("current_research", ""))
+	_current_research_progress = int(state.get("current_research_progress", 0))
+	_update_available_techs()
+	
+	for tech_name: String in _researched_techs:
+		for building_name: String in _techs[tech_name]["unlocks_buildings"]:
+			building_unlocked.emit(building_name)
+			tech_unlocked.emit(building_name)
 
 ## Get all techs by tier
 func get_techs_by_tier(tier: int) -> Array:
